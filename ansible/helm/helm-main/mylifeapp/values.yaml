@@ -1,0 +1,58 @@
+replicaCount: 1
+
+image:
+  repository: mylifeapp
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+service:
+  type: NodePort
+  port: 8090
+  nodePort: 30087
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: "int.mylifeapp.example.com"
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+config:
+  APP_ENV: "local"
+  CLOUD_PROVIDER: "colima"
+  PORT: "8090"
+
+# Configuration application.properties (montée dans /app/application.properties)
+appProperties:
+  enabled: true
+  mountPath: "/app/application.properties"
+  aiEnabled: "true"
+  aiProvider: "gemini"
+  extraLines: ""
+
+# Fichiers de configuration additionnels (ex: logback.xml, custom.properties)
+extraConfigFiles: {}
+
+# Certificats TLS / Keystores (ex: ca.crt, client.pem, keystore.p12) montés dans /app/certs
+certificates:
+  enabled: false
+  mountPath: "/app/certs"
+  files: {}
+
+secrets:
+  API_SECRET: "mylifeapp-secret-local"
+  AI_API_TOKEN: ""

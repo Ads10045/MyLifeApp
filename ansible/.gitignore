@@ -1,0 +1,8 @@
+# Ignorer les identifiants cloud locaux (ne jamais committer les clés API / tokens !)
+cloud/cloud-connection.env
+*.kubeconfig
+*.key
+*.pem
+*.p12
+*.jks
+.DS_Store

@@ -1,0 +1,39 @@
+# Configuration environnement INT — mylifeapp (local / colima)
+replicaCount: 1
+
+image:
+  repository: mylifeapp
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+service:
+  type: NodePort
+  port: 8090
+  nodePort: 30087
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: "int.mylifeapp.example.com"
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+config:
+  APP_ENV: "int"
+  CLOUD_PROVIDER: "colima"
+  PORT: "8090"
+
+appProperties:
+  enabled: true
+  mountPath: "/app/application.properties"
+  aiEnabled: "true"
+  aiProvider: "gemini"
+
+certificates:
+  enabled: false
+  mountPath: "/app/certs"

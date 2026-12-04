@@ -1,0 +1,39 @@
+# Configuration environnement PROD — mylifeapp (local / colima)
+replicaCount: 2
+
+image:
+  repository: mylifeapp
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+service:
+  type: NodePort
+  port: 8090
+  nodePort: 30088
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: "mylifeapp.example.com"
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+config:
+  APP_ENV: "prod"
+  CLOUD_PROVIDER: "colima"
+  PORT: "8090"
+
+appProperties:
+  enabled: true
+  mountPath: "/app/application.properties"
+  aiEnabled: "true"
+  aiProvider: "gemini"
+
+certificates:
+  enabled: false
+  mountPath: "/app/certs"

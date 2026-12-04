@@ -1,0 +1,39 @@
+---
+# Playbook Ansible générique de déploiement Helm — mylifeapp (local / colima)
+# Priorité Git (ANSIBLE_GIT_URL) avec bascule automatique en local si pas de connexion.
+- name: Déployer mylifeapp sur Kubernetes (colima) via Helm
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    app: mylifeapp
+    env: int
+    app_version: latest
+    chart_version: ""
+    behaviours: ""
+    target_mode: "local"
+    cloud_provider: "colima"
+    skip_cloud_connect: "false"
+    ansible_git_url: "https://github.com/Ads10045/MyLifeApp.git"
+    ansible_git_branch: "main"
+    ansible_local_dir: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Lancer l'orchestrateur Helm (colima — Git prioritaire avec fallback local)
+      ansible.builtin.command:
+        cmd: >-
+          bash {{ ansible_local_dir }}/scripts/deploy-helm.sh
+          "{{ app }}" "{{ env }}" "{{ app_version }}" "{{ chart_version }}" "{{ behaviours }}"
+      environment:
+        TARGET_MODE: "{{ target_mode }}"
+        CLOUD_PROVIDER: "{{ cloud_provider }}"
+        SKIP_CLOUD_CONNECT: "{{ skip_cloud_connect }}"
+        ANSIBLE_GIT_URL: "{{ ansible_git_url }}"
+        ANSIBLE_GIT_BRANCH: "{{ ansible_git_branch }}"
+        ANSIBLE_LOCAL_DIR: "{{ ansible_local_dir }}"
+      register: deploy_result
+      changed_when: true
+
+    - name: Afficher la sortie du déploiement
+      ansible.builtin.debug:
+        var: deploy_result.stdout_lines

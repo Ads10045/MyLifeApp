@@ -1,0 +1,41 @@
+name: CI/CD Deploy mylifeapp (COLIMA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environnement cible"
+        required: true
+        default: "int"
+        type: choice
+        options: [int, prod]
+      version:
+        description: "Version image (ex: 1.0.0)"
+        required: false
+        default: "1.0.0"
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout App
+        uses: actions/checkout@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Local Runner Check
+        run: kubectl get nodes
+
+      - name: Build & Push Docker Image (colima)
+        run: |
+          TAG="${{ github.event.inputs.version || github.sha }}"
+          docker build --platform linux/amd64 -t "mylifeapp:$TAG" -t "mylifeapp:latest" .
+          echo 'Local build only'
+
+      - name: Deploy with Helm
+        run: |
+          TAG="${{ github.event.inputs.version || github.sha }}"
+          ENV_NAME="${{ github.event.inputs.environment || 'int' }}"
+          SKIP_CLOUD_CONNECT=true USE_LOCAL_ONLY=true ANSIBLE_LOCAL_DIR="$PWD/ansible" \
+            bash ./ansible/scripts/deploy-helm.sh "mylifeapp" "$ENV_NAME" "$TAG"

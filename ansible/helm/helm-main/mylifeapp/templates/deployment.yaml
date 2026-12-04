@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mylifeapp.fullname" . }}
+  labels:
+    {{- include "mylifeapp.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: {{ include "mylifeapp.name" . }}
+  template:
+    metadata:
+      labels:
+        {{- include "mylifeapp.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "mylifeapp.fullname" . }}-config
+            - secretRef:
+                name: {{ include "mylifeapp.fullname" . }}-secret
+          {{- if or (and .Values.appProperties .Values.appProperties.enabled) .Values.extraConfigFiles (and .Values.certificates .Values.certificates.enabled .Values.certificates.files) }}
+          volumeMounts:
+            {{- if and .Values.appProperties .Values.appProperties.enabled }}
+            - name: app-properties
+              mountPath: {{ .Values.appProperties.mountPath | default "/app/application.properties" }}
+              subPath: application.properties
+              readOnly: true
+            {{- end }}
+            {{- if .Values.extraConfigFiles }}
+            - name: extra-conf
+              mountPath: /app/conf
+              readOnly: true
+            {{- end }}
+            {{- if and .Values.certificates .Values.certificates.enabled .Values.certificates.files }}
+            - name: app-certs
+              mountPath: {{ .Values.certificates.mountPath | default "/app/certs" }}
+              readOnly: true
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- if or (and .Values.appProperties .Values.appProperties.enabled) .Values.extraConfigFiles (and .Values.certificates .Values.certificates.enabled .Values.certificates.files) }}
+      volumes:
+        {{- if and .Values.appProperties .Values.appProperties.enabled }}
+        - name: app-properties
+          configMap:
+            name: {{ include "mylifeapp.fullname" . }}-properties
+        {{- end }}
+        {{- if .Values.extraConfigFiles }}
+        - name: extra-conf
+          configMap:
+            name: {{ include "mylifeapp.fullname" . }}-extra-conf
+        {{- end }}
+        {{- if and .Values.certificates .Values.certificates.enabled .Values.certificates.files }}
+        - name: app-certs
+          secret:
+            secretName: {{ include "mylifeapp.fullname" . }}-certs
+        {{- end }}
+      {{- end }}
